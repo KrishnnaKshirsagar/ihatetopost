@@ -10,6 +10,7 @@ from src.quotes import (
     BRAND_HASHTAG,
     CAPTION_CTAS,
     HASHTAG_POOL,
+    MAX_POSTED_HISTORY,
     Quote,
     format_caption,
     load_curated_quotes,
@@ -100,3 +101,16 @@ def test_pick_cta_and_hashtags_avoid_repeats() -> None:
     assert next_tags[0] == BRAND_HASHTAG
     assert len(next_tags) == 5
     assert set(next_tags[1:]).isdisjoint(set(prev_tags[1:]))
+
+
+def test_save_history_caps_posted_size(tmp_path: Path) -> None:
+    history_file = tmp_path / "posted_quotes.json"
+    seed = {"posted": [f"old_{i}" for i in range(MAX_POSTED_HISTORY + 25)]}
+    history_file.write_text(json.dumps(seed), encoding="utf-8")
+
+    save_history(Quote(text="Newest quote.", author=""), "cobalt_white", history_file)
+    loaded = load_history(history_file)
+
+    assert len(loaded["posted"]) == MAX_POSTED_HISTORY
+    assert "old_0" not in loaded["posted"]
+    assert Quote(text="Newest quote.", author="").digest == loaded["posted"][-1]

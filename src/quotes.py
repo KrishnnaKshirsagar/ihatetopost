@@ -14,6 +14,7 @@ from src.config import HISTORY_FILE, QUOTES_BANK_FILE
 ZENQUOTES_BATCH_URL = "https://zenquotes.io/api/quotes"
 MAX_QUOTE_CHARS = 240
 MIN_QUOTE_CHARS = 20
+MAX_POSTED_HISTORY = 500
 
 FALLBACK_QUOTES: list[tuple[str, str]] = [
     (
@@ -87,6 +88,7 @@ def save_history(
     history = load_history(history_path)
     if quote.digest not in history["posted"]:
         history["posted"].append(quote.digest)
+    history["posted"] = history["posted"][-MAX_POSTED_HISTORY:]
 
     recent_palettes = list(history.get("recent_palettes", []))
     recent_palettes.append(palette_name)
