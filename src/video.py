@@ -13,8 +13,12 @@ MUSIC_DIR = ASSETS_DIR / "music"
 AUDIO_EXTENSIONS = {".mp3", ".wav", ".m4a", ".aac"}
 
 
-def pick_music_track(music_dir: Path = MUSIC_DIR) -> Path | None:
-    """Return a random audio track from music_dir, or None if none exist."""
+def pick_music_track(
+    music_dir: Path = MUSIC_DIR,
+    last_music: str | None = None,
+    recent_music: list[str] | None = None,
+) -> Path | None:
+    """Return a random audio track from music_dir, avoiding recent repeats."""
     if not music_dir.exists():
         return None
     tracks = [
@@ -22,7 +26,17 @@ def pick_music_track(music_dir: Path = MUSIC_DIR) -> Path | None:
         for p in sorted(music_dir.iterdir())
         if p.is_file() and p.suffix.lower() in AUDIO_EXTENSIONS
     ]
-    return random.choice(tracks) if tracks else None
+    if not tracks:
+        return None
+
+    excluded = set(recent_music or [])
+    if last_music:
+        excluded.add(last_music)
+
+    choices = [p for p in tracks if p.name not in excluded]
+    if not choices and last_music:
+        choices = [p for p in tracks if p.name != last_music]
+    return random.choice(choices or tracks)
 
 
 def create_reel_video(

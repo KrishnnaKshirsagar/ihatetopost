@@ -11,7 +11,15 @@ import sys
 from src.config import HISTORY_FILE, OUTPUT_DIR, Settings
 from src.generator import generate_quote_image, pick_palette
 from src.instagram import publish_photo, publish_reel
-from src.quotes import Quote, format_caption, load_history, pick_next_quote, save_history
+from src.quotes import (
+    Quote,
+    format_caption,
+    load_history,
+    pick_cta,
+    pick_hashtags,
+    pick_next_quote,
+    save_history,
+)
 from src.uploader import upload_image, upload_video
 from src.video import create_reel_video, pick_music_track
 
@@ -103,7 +111,9 @@ def main(argv: list[str] | None = None) -> int:
         height=settings.image_height,
         font_path=settings.font_path,
     )
-    caption = format_caption(quote)
+    cta = pick_cta(history.get("recent_ctas"))
+    hashtags = pick_hashtags(history.get("last_hashtags"))
+    caption = format_caption(quote, cta=cta, hashtags=hashtags)
 
     print(f"Mode: {mode}")
     print(f"Generated image: {image_path}")
@@ -111,8 +121,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Signature: {signature}")
 
     video_path: Path | None = None
+    music_name: str | None = None
     if mode == "reel":
-        music_path = pick_music_track()
+        music_path = pick_music_track(recent_music=history.get("recent_music"))
+        music_name = music_path.name if music_path else None
         video_path = image_path.with_suffix(".mp4")
         create_reel_video(
             image_path=image_path,
@@ -121,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
             music_path=music_path,
         )
         print(f"Generated Reel video: {video_path}")
-        print(f"Music track: {music_path.name if music_path else 'none (silent)'}")
+        print(f"Music track: {music_name or 'none (silent)'}")
 
     print(f"Caption:\n{caption}\n")
 
@@ -151,7 +163,14 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Published to Instagram! Media ID: {media_id}")
 
-    save_history(quote=quote, palette_name=palette.name, history_path=HISTORY_FILE)
+    save_history(
+        quote=quote,
+        palette_name=palette.name,
+        history_path=HISTORY_FILE,
+        cta=cta,
+        hashtags=hashtags,
+        music_name=music_name,
+    )
     print(f"Updated history: {HISTORY_FILE}")
     return 0
 

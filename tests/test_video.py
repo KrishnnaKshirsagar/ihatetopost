@@ -21,6 +21,18 @@ def test_pick_music_track_finds_mp3(tmp_path: Path) -> None:
     assert pick_music_track(tmp_path) == track
 
 
+def test_pick_music_track_avoids_recent_repeats(tmp_path: Path) -> None:
+    t1 = tmp_path / "a.mp3"
+    t2 = tmp_path / "b.mp3"
+    t3 = tmp_path / "c.mp3"
+    for t in (t1, t2, t3):
+        t.write_bytes(b"fake")
+
+    for _ in range(15):
+        chosen = pick_music_track(tmp_path, recent_music=["a.mp3", "b.mp3"])
+        assert chosen == t3
+
+
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 def test_create_reel_video_silent(tmp_path: Path) -> None:
     img_path = tmp_path / "card.jpg"

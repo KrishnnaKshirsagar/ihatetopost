@@ -7,12 +7,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.quotes import (
+    BRAND_HASHTAG,
     CAPTION_CTAS,
-    HASHTAG_SETS,
+    HASHTAG_POOL,
     Quote,
     format_caption,
     load_curated_quotes,
     load_history,
+    pick_cta,
+    pick_hashtags,
     pick_next_quote,
     save_history,
 )
@@ -22,11 +25,21 @@ def test_history_roundtrip(tmp_path: Path) -> None:
     history_file = tmp_path / "posted_quotes.json"
     quote = Quote(text="Simplicity is the ultimate sophistication.", author="Leonardo da Vinci")
 
-    save_history(quote, "cobalt_white", history_file)
+    save_history(
+        quote,
+        "cobalt_white",
+        history_file,
+        cta="Read that again.",
+        hashtags=[BRAND_HASHTAG, "#quotes", "#mindset"],
+        music_name="warm_pad.mp3",
+    )
     loaded = load_history(history_file)
 
     assert quote.digest in loaded["posted"]
     assert loaded["last_palette"] == "cobalt_white"
+    assert loaded["recent_ctas"] == ["Read that again."]
+    assert loaded["last_hashtags"] == [BRAND_HASHTAG, "#quotes", "#mindset"]
+    assert loaded["recent_music"] == ["warm_pad.mp3"]
 
 
 def test_pick_next_quote_skips_seen(tmp_path: Path) -> None:
@@ -64,7 +77,7 @@ def test_format_caption() -> None:
     assert '"Stay hungry, stay foolish."' in caption
     assert "— Steve Jobs" in caption
     assert any(cta in caption for cta in CAPTION_CTAS)
-    assert any(tags in caption for tags in HASHTAG_SETS)
+    assert BRAND_HASHTAG in caption
 
 
 def test_format_caption_without_author() -> None:
@@ -73,4 +86,17 @@ def test_format_caption_without_author() -> None:
     assert '"Just a standalone quote."' in caption
     assert "—" not in caption
     assert any(cta in caption for cta in CAPTION_CTAS)
-    assert any(tags in caption for tags in HASHTAG_SETS)
+    assert BRAND_HASHTAG in caption
+
+
+def test_pick_cta_and_hashtags_avoid_repeats() -> None:
+    recent_ctas = list(CAPTION_CTAS[:4])
+    for _ in range(15):
+        cta = pick_cta(recent_ctas)
+        assert cta not in recent_ctas
+
+    prev_tags = [BRAND_HASHTAG, *HASHTAG_POOL[:4]]
+    next_tags = pick_hashtags(prev_tags, count=4)
+    assert next_tags[0] == BRAND_HASHTAG
+    assert len(next_tags) == 5
+    assert set(next_tags[1:]).isdisjoint(set(prev_tags[1:]))

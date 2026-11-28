@@ -49,9 +49,16 @@ class Quote:
 
 
 def load_history(history_path: Path = HISTORY_FILE) -> dict:
-    """Load posted quote digests and recent palettes from JSON."""
+    """Load posted quote digests and recent selections from JSON."""
     if not history_path.exists():
-        return {"posted": [], "last_palette": None, "recent_palettes": []}
+        return {
+            "posted": [],
+            "last_palette": None,
+            "recent_palettes": [],
+            "recent_ctas": [],
+            "last_hashtags": [],
+            "recent_music": [],
+        }
     with history_path.open("r", encoding="utf-8") as fh:
         data = json.load(fh)
     recent = list(data.get("recent_palettes", []))
@@ -62,6 +69,9 @@ def load_history(history_path: Path = HISTORY_FILE) -> dict:
         "posted": list(data.get("posted", [])),
         "last_palette": last_palette,
         "recent_palettes": recent,
+        "recent_ctas": list(data.get("recent_ctas", [])),
+        "last_hashtags": list(data.get("last_hashtags", [])),
+        "recent_music": list(data.get("recent_music", [])),
     }
 
 
@@ -69,15 +79,33 @@ def save_history(
     quote: Quote,
     palette_name: str,
     history_path: Path = HISTORY_FILE,
+    cta: str | None = None,
+    hashtags: list[str] | None = None,
+    music_name: str | None = None,
 ) -> None:
-    """Record a posted quote digest and recent palette names (keeps last 4)."""
+    """Record posted quote digest, palette, CTA, hashtags, and music track."""
     history = load_history(history_path)
     if quote.digest not in history["posted"]:
         history["posted"].append(quote.digest)
-    recent = list(history.get("recent_palettes", []))
-    recent.append(palette_name)
-    history["recent_palettes"] = recent[-4:]
+
+    recent_palettes = list(history.get("recent_palettes", []))
+    recent_palettes.append(palette_name)
+    history["recent_palettes"] = recent_palettes[-4:]
     history["last_palette"] = palette_name
+
+    if cta:
+        recent_ctas = list(history.get("recent_ctas", []))
+        recent_ctas.append(cta)
+        history["recent_ctas"] = recent_ctas[-5:]
+
+    if hashtags is not None:
+        history["last_hashtags"] = list(hashtags)
+
+    if music_name:
+        recent_music = list(history.get("recent_music", []))
+        recent_music.append(music_name)
+        history["recent_music"] = recent_music[-3:]
+
     history_path.parent.mkdir(parents=True, exist_ok=True)
     with history_path.open("w", encoding="utf-8") as fh:
         json.dump(history, fh, indent=2)
@@ -152,21 +180,75 @@ CAPTION_CTAS: tuple[str, ...] = (
     "Read that again.",
     "A gentle reminder for today.",
     "Share this with someone who needs it.",
+    "Double tap if this resonated.",
+    "Keep this close today.",
+    "Let this sink in.",
+    "Send this to a friend.",
 )
 
-HASHTAG_SETS: tuple[str, ...] = (
-    "#quotes #dailyquotes #mindset #wisdom #reflection",
-    "#fabledframe #dailyreminders #wordsofwisdom #thoughtoftheday #calm",
-    "#quietthoughts #selfgrowth #quotesdaily #peaceofmind #mindfulness",
-    "#lifequotes #healing #positivevibes #perspective #quotestoliveby",
+BRAND_HASHTAG = "#fabledframe"
+
+HASHTAG_POOL: tuple[str, ...] = (
+    "#quotes",
+    "#dailyquotes",
+    "#mindset",
+    "#wisdom",
+    "#reflection",
+    "#dailyreminders",
+    "#wordsofwisdom",
+    "#thoughtoftheday",
+    "#calm",
+    "#quietthoughts",
+    "#selfgrowth",
+    "#quotesdaily",
+    "#peaceofmind",
+    "#mindfulness",
+    "#lifequotes",
+    "#healing",
+    "#positivevibes",
+    "#perspective",
+    "#quotestoliveby",
+    "#innerpeace",
+    "#goodenergy",
+    "#selfcare",
+    "#deepthoughts",
+    "#wordstoliveby",
+    "#slowliving",
+    "#clarity",
+    "#growthmindset",
+    "#kindness",
+    "#mentalpeace",
+    "#positivethinking",
 )
 
 
-def format_caption(quote: Quote) -> str:
-    """Build an Instagram caption with a short CTA and rotated hashtag set."""
+def pick_cta(recent_ctas: list[str] | None = None) -> str:
+    """Select a CTA not used in recent_ctas."""
+    excluded = set(recent_ctas or [])
+    choices = [c for c in CAPTION_CTAS if c not in excluded]
+    if not choices and recent_ctas:
+        choices = [c for c in CAPTION_CTAS if c != recent_ctas[-1]]
+    return random.choice(choices or list(CAPTION_CTAS))
+
+
+def pick_hashtags(last_hashtags: list[str] | None = None, count: int = 4) -> list[str]:
+    """Select unique hashtags avoiding all tags used in the previous post."""
+    excluded = set(last_hashtags or [])
+    candidates = [tag for tag in HASHTAG_POOL if tag not in excluded]
+    if len(candidates) < count:
+        candidates = list(HASHTAG_POOL)
+    return [BRAND_HASHTAG, *random.sample(candidates, k=count)]
+
+
+def format_caption(
+    quote: Quote,
+    cta: str | None = None,
+    hashtags: list[str] | None = None,
+) -> str:
+    """Build an Instagram caption with a non-repeating CTA and unique hashtags."""
     author = quote.author.strip()
-    cta = random.choice(CAPTION_CTAS)
-    tags = random.choice(HASHTAG_SETS)
+    chosen_cta = cta or pick_cta()
+    chosen_tags = " ".join(hashtags if hashtags is not None else pick_hashtags())
     if author and author.lower() != "unknown":
-        return f'"{quote.text}"\n— {author}\n\n{cta}\n\n{tags}'
-    return f'"{quote.text}"\n\n{cta}\n\n{tags}'
+        return f'"{quote.text}"\n— {author}\n\n{chosen_cta}\n\n{chosen_tags}'
+    return f'"{quote.text}"\n\n{chosen_cta}\n\n{chosen_tags}'
