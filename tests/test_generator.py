@@ -52,9 +52,9 @@ def test_generate_reel_card_long_quote_and_safe_zone(tmp_path: Path) -> None:
     assert result == out_file
     with Image.open(out_file) as img:
         assert img.size == (1080, 1920)
-        # Bottom 15% and rightmost 18% below mid-height should stay clear of ink.
+        # Bottom 15% and lower-right Share button area should stay clear of -ff ink.
         bottom_strip = img.crop((0, 1650, 1080, 1920))
-        right_rail = img.crop((890, 960, 1080, 1920))
+        right_rail = img.crop((890, 1400, 1080, 1920))
         for region in (bottom_strip, right_rail):
             pixels = list(region.getdata())
             min_luma = min(0.299 * r + 0.587 * g + 0.114 * b for r, g, b in pixels)

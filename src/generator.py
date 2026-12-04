@@ -138,8 +138,7 @@ def generate_quote_image(
 
     is_tall_reel = (height / width) > 1.5
     margin_x = int(width * 0.105)
-    right_margin_x = int(width * (0.185 if is_tall_reel else 0.105))
-    max_text_width = width - margin_x - right_margin_x
+    max_text_width = width - (2 * margin_x)
     max_text_height = int(height * (0.44 if is_tall_reel else 0.56))
 
     font, lines, line_height = _fit_quote_layout(
