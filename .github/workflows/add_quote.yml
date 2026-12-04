@@ -1,0 +1,46 @@
+name: Add Quote to Bank
+
+on:
+  workflow_dispatch:
+    inputs:
+      quote:
+        description: "Quote text to append to data/quotes.json (leave blank to just clean posted quotes)"
+        required: false
+        default: ""
+        type: string
+      author:
+        description: "Optional author name"
+        required: false
+        default: ""
+        type: string
+      prune_posted:
+        description: "Remove already-posted quotes from data/quotes.json"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  add-quote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update data/quotes.json
+        env:
+          NEW_QUOTE: ${{ github.event.inputs.quote || '' }}
+          NEW_AUTHOR: ${{ github.event.inputs.author || '' }}
+          PRUNE_POSTED: ${{ github.event.inputs.prune_posted }}
+        run: python3 -m src.manage_quotes
+
+      - name: Commit updated quote bank
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/quotes.json
+          git diff --staged --quiet || git commit -m "chore: update curated quote bank"
+          git pull --rebase origin main
+          git push

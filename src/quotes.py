@@ -12,6 +12,8 @@ import requests
 from src.config import HISTORY_FILE, QUOTES_BANK_FILE
 
 ZENQUOTES_BATCH_URL = "https://zenquotes.io/api/quotes"
+DUMMYJSON_QUOTES_URL = "https://dummyjson.com/quotes/random/15"
+STOIC_QUOTE_URL = "https://stoic.tekloon.net/stoic-quote"
 MAX_QUOTE_CHARS = 240
 MIN_QUOTE_CHARS = 20
 MAX_POSTED_HISTORY = 500
@@ -136,6 +138,43 @@ def fetch_zenquotes(timeout: int = 15) -> list[Quote]:
     return quotes
 
 
+def fetch_dummyjson_quotes(timeout: int = 15) -> list[Quote]:
+    """Fetch random quotes from DummyJSON Quotes API."""
+    response = requests.get(DUMMYJSON_QUOTES_URL, timeout=timeout)
+    response.raise_for_status()
+    payload = response.json()
+    quotes: list[Quote] = []
+    for item in payload:
+        text = str(item.get("quote", "")).strip()
+        author = str(item.get("author", "Unknown")).strip()
+        if text and MIN_QUOTE_CHARS <= len(text) <= MAX_QUOTE_CHARS:
+            quotes.append(Quote(text=text, author=author))
+    return quotes
+
+
+def fetch_stoic_quote(timeout: int = 15) -> list[Quote]:
+    """Fetch a quote from the Stoic Quotes API."""
+    response = requests.get(STOIC_QUOTE_URL, timeout=timeout)
+    response.raise_for_status()
+    data = response.json().get("data", {})
+    text = str(data.get("quote", "")).strip()
+    author = str(data.get("author", "Unknown")).strip()
+    if text and MIN_QUOTE_CHARS <= len(text) <= MAX_QUOTE_CHARS:
+        return [Quote(text=text, author=author)]
+    return []
+
+
+def fetch_online_quotes() -> list[Quote]:
+    """Fetch quotes across multiple free online quote APIs."""
+    quotes: list[Quote] = []
+    for fetcher in (fetch_zenquotes, fetch_dummyjson_quotes, fetch_stoic_quote):
+        try:
+            quotes.extend(fetcher())
+        except Exception:
+            continue
+    return quotes
+
+
 def load_curated_quotes(quotes_path: Path = QUOTES_BANK_FILE) -> list[Quote]:
     """Load curated quotes from data/quotes.json if present."""
     if not quotes_path.exists():
@@ -155,23 +194,16 @@ def pick_next_quote(
     history_path: Path = HISTORY_FILE,
     quotes_path: Path = QUOTES_BANK_FILE,
 ) -> Quote:
-    """Pick an unposted quote, mixing curated quotes (data/quotes.json) with ZenQuotes."""
+    """First check data/quotes.json for an unposted quote; otherwise fetch online."""
     history = load_history(history_path)
     seen = set(history["posted"])
 
     unseen_curated = [q for q in load_curated_quotes(quotes_path) if q.digest not in seen]
-
-    api_candidates: list[Quote] = []
-    try:
-        api_candidates = fetch_zenquotes()
-    except Exception:
-        api_candidates = []
-    unseen_api = [q for q in api_candidates if q.digest not in seen]
-
-    if unseen_curated and unseen_api:
-        return random.choice(random.choice([unseen_curated, unseen_api]))
     if unseen_curated:
-        return random.choice(unseen_curated)
+        return unseen_curated[0]
+
+    api_candidates = fetch_online_quotes()
+    unseen_api = [q for q in api_candidates if q.digest not in seen]
     if unseen_api:
         return random.choice(unseen_api)
 

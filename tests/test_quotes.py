@@ -49,13 +49,13 @@ def test_pick_next_quote_skips_seen(tmp_path: Path) -> None:
     fresh_quote = Quote(text="Fresh unseen quote for today.", author="Author B")
     save_history(seen_quote, "mustard_ink", history_file)
 
-    with patch("src.quotes.fetch_zenquotes", return_value=[seen_quote, fresh_quote]):
+    with patch("src.quotes.fetch_online_quotes", return_value=[seen_quote, fresh_quote]):
         picked = pick_next_quote(history_file, quotes_path=tmp_path / "missing_quotes.json")
 
     assert picked == fresh_quote
 
 
-def test_curated_quotes_bank(tmp_path: Path) -> None:
+def test_curated_quotes_bank_checked_first(tmp_path: Path) -> None:
     history_file = tmp_path / "posted_quotes.json"
     quotes_file = tmp_path / "quotes.json"
     quotes_file.write_text(
@@ -67,9 +67,18 @@ def test_curated_quotes_bank(tmp_path: Path) -> None:
     assert len(loaded) == 1
     assert loaded[0].text == "Curated quote one."
 
-    with patch("src.quotes.fetch_zenquotes", return_value=[]):
+    online_quote = Quote(text="Online fallback quote.", author="Author X")
+    with patch("src.quotes.fetch_online_quotes", return_value=[online_quote]) as mock_online:
         picked = pick_next_quote(history_file, quotes_path=quotes_file)
-    assert picked.text == "Curated quote one."
+        assert picked.text == "Curated quote one."
+        mock_online.assert_not_called()
+
+    # Once curated quote is posted, it falls back to online quotes
+    save_history(picked, "cobalt_white", history_file)
+    with patch("src.quotes.fetch_online_quotes", return_value=[online_quote]) as mock_online:
+        picked_next = pick_next_quote(history_file, quotes_path=quotes_file)
+        assert picked_next == online_quote
+        mock_online.assert_called_once()
 
 
 def test_format_caption() -> None:
