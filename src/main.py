@@ -20,6 +20,7 @@ from src.quotes import (
     pick_next_quote,
     save_history,
 )
+from src.schedule_gate import compute_next_reel_at
 from src.uploader import upload_image, upload_video
 from src.video import create_reel_video, pick_music_track
 
@@ -163,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Published to Instagram! Media ID: {media_id}")
 
+    next_reel_at = compute_next_reel_at() if mode == "reel" else None
     save_history(
         quote=quote,
         palette_name=palette.name,
@@ -170,7 +172,10 @@ def main(argv: list[str] | None = None) -> int:
         cta=cta,
         hashtags=hashtags,
         music_name=music_name,
+        next_reel_at=next_reel_at,
     )
+    if next_reel_at:
+        print(f"Next scheduled Reel eligible after: {next_reel_at}")
     print(f"Updated history: {HISTORY_FILE}")
     return 0
 

@@ -59,6 +59,7 @@ def load_history(history_path: Path = HISTORY_FILE) -> dict:
             "recent_ctas": [],
             "last_hashtags": [],
             "recent_music": [],
+            "next_reel_at": None,
         }
     with history_path.open("r", encoding="utf-8") as fh:
         data = json.load(fh)
@@ -73,6 +74,7 @@ def load_history(history_path: Path = HISTORY_FILE) -> dict:
         "recent_ctas": list(data.get("recent_ctas", [])),
         "last_hashtags": list(data.get("last_hashtags", [])),
         "recent_music": list(data.get("recent_music", [])),
+        "next_reel_at": data.get("next_reel_at"),
     }
 
 
@@ -83,8 +85,9 @@ def save_history(
     cta: str | None = None,
     hashtags: list[str] | None = None,
     music_name: str | None = None,
+    next_reel_at: str | None = None,
 ) -> None:
-    """Record posted quote digest, palette, CTA, hashtags, and music track."""
+    """Record posted quote digest, palette, CTA, hashtags, music track, and next Reel window."""
     history = load_history(history_path)
     if quote.digest not in history["posted"]:
         history["posted"].append(quote.digest)
@@ -107,6 +110,9 @@ def save_history(
         recent_music = list(history.get("recent_music", []))
         recent_music.append(music_name)
         history["recent_music"] = recent_music[-3:]
+
+    if next_reel_at is not None:
+        history["next_reel_at"] = next_reel_at
 
     history_path.parent.mkdir(parents=True, exist_ok=True)
     with history_path.open("w", encoding="utf-8") as fh:

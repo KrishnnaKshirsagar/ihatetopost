@@ -1,9 +1,6 @@
-name: Daily Quote to Instagram
+name: Photo Quote to Instagram (Manual Only)
 
 on:
-  schedule:
-    # Runs daily at 03:17 UTC (08:47 AM IST) — off-peak minute to avoid :00/:30 queue drops
-    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       quote:
@@ -91,4 +88,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/posted_quotes.json
           git diff --staged --quiet || git commit -m "chore: record posted quote"
+          git pull --rebase origin main
           git push
