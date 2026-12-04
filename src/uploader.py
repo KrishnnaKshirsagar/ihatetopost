@@ -1,7 +1,8 @@
-"""Upload generated quote images to a public URL for Instagram Graph API."""
+"""Upload generated quote media to a public URL and clean up temporary assets."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 from pathlib import Path
 import time
@@ -10,6 +11,25 @@ import requests
 from src.config import Settings
 
 IMGBB_UPLOAD_URL = "https://api.imgbb.com/1/upload"
+
+
+@dataclass(frozen=True)
+class UploadedMedia:
+    """Public URL and optional Cloudinary metadata for cleanup after publishing."""
+
+    url: str
+    cloudinary_public_id: str | None = None
+    resource_type: str = "image"
+
+
+def _raise_for_http_error(response: requests.Response, context: str) -> None:
+    if response.ok:
+        return
+    try:
+        detail = response.json()
+    except Exception:
+        detail = response.text[:500]
+    raise RuntimeError(f"{context} (HTTP {response.status_code}): {detail}")
 
 
 def _upload_to_imgbb(image_path: Path, api_key: str, expiration_seconds: int = 600) -> str:
@@ -21,7 +41,7 @@ def _upload_to_imgbb(image_path: Path, api_key: str, expiration_seconds: int = 6
             files={"image": fh},
             timeout=30,
         )
-    response.raise_for_status()
+    _raise_for_http_error(response, "ImgBB upload failed")
     data = response.json()
     if not data.get("success"):
         raise RuntimeError(f"ImgBB upload failed: {data}")
@@ -34,8 +54,8 @@ def _upload_to_cloudinary(
     api_key: str,
     api_secret: str,
     resource_type: str = "image",
-) -> str:
-    """Upload image or video to Cloudinary using signed upload and return secure_url."""
+) -> UploadedMedia:
+    """Upload image or video to Cloudinary using signed upload."""
     timestamp = int(time.time())
     folder = "quote_posts"
     to_sign = f"folder={folder}&timestamp={timestamp}{api_secret}"
@@ -54,17 +74,58 @@ def _upload_to_cloudinary(
             files={"file": fh},
             timeout=60,
         )
-    response.raise_for_status()
+    _raise_for_http_error(response, "Cloudinary upload failed")
     data = response.json()
     if "secure_url" not in data:
         raise RuntimeError(f"Cloudinary upload failed: {data}")
-    return str(data["secure_url"])
+    return UploadedMedia(
+        url=str(data["secure_url"]),
+        cloudinary_public_id=data.get("public_id"),
+        resource_type=resource_type,
+    )
 
 
-def upload_image(image_path: Path, settings: Settings) -> str:
+def delete_cloudinary_media(media: UploadedMedia, settings: Settings) -> bool:
+    """Delete a temporary asset from Cloudinary; returns True if deleted."""
+    if not media.cloudinary_public_id:
+        return False
+    if not (
+        settings.cloudinary_cloud_name
+        and settings.cloudinary_api_key
+        and settings.cloudinary_api_secret
+    ):
+        return False
+
+    timestamp = int(time.time())
+    to_sign = (
+        f"public_id={media.cloudinary_public_id}&timestamp={timestamp}"
+        f"{settings.cloudinary_api_secret}"
+    )
+    signature = hashlib.sha1(to_sign.encode("utf-8")).hexdigest()
+
+    url = (
+        f"https://api.cloudinary.com/v1_1/{settings.cloudinary_cloud_name}/"
+        f"{media.resource_type}/destroy"
+    )
+    response = requests.post(
+        url,
+        data={
+            "public_id": media.cloudinary_public_id,
+            "api_key": settings.cloudinary_api_key,
+            "timestamp": timestamp,
+            "signature": signature,
+        },
+        timeout=30,
+    )
+    _raise_for_http_error(response, "Cloudinary cleanup failed")
+    return response.json().get("result") == "ok"
+
+
+def upload_image_media(image_path: Path, settings: Settings) -> UploadedMedia:
     """Upload image to the configured host (ImgBB or Cloudinary)."""
     if settings.imgbb_api_key:
-        return _upload_to_imgbb(image_path, settings.imgbb_api_key)
+        url = _upload_to_imgbb(image_path, settings.imgbb_api_key)
+        return UploadedMedia(url=url)
 
     if (
         settings.cloudinary_cloud_name
@@ -85,8 +146,8 @@ def upload_image(image_path: Path, settings: Settings) -> str:
     )
 
 
-def upload_video(video_path: Path, settings: Settings) -> str:
-    """Upload MP4 Reel video to Cloudinary and return its public HTTPS URL."""
+def upload_video_media(video_path: Path, settings: Settings) -> UploadedMedia:
+    """Upload MP4 Reel video to Cloudinary."""
     if (
         settings.cloudinary_cloud_name
         and settings.cloudinary_api_key
@@ -104,3 +165,13 @@ def upload_video(video_path: Path, settings: Settings) -> str:
         "Cloudinary is required for Reel video uploads. Set "
         "CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET."
     )
+
+
+def upload_image(image_path: Path, settings: Settings) -> str:
+    """Upload image and return its public HTTPS URL."""
+    return upload_image_media(image_path, settings).url
+
+
+def upload_video(video_path: Path, settings: Settings) -> str:
+    """Upload MP4 Reel video and return its public HTTPS URL."""
+    return upload_video_media(video_path, settings).url

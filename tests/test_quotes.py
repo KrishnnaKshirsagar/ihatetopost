@@ -18,6 +18,7 @@ from src.quotes import (
     pick_cta,
     pick_hashtags,
     pick_next_quote,
+    prune_posted_quotes,
     save_history,
 )
 
@@ -123,3 +124,26 @@ def test_save_history_caps_posted_size(tmp_path: Path) -> None:
     assert len(loaded["posted"]) == MAX_POSTED_HISTORY
     assert "old_0" not in loaded["posted"]
     assert Quote(text="Newest quote.", author="").digest == loaded["posted"][-1]
+
+
+def test_prune_posted_quotes(tmp_path: Path) -> None:
+    history_file = tmp_path / "posted_quotes.json"
+    quotes_file = tmp_path / "quotes.json"
+    posted_q = Quote(text="Already posted quote.", author="")
+    unseen_q = Quote(text="Unposted queued quote.", author="Author")
+
+    save_history(posted_q, "cobalt_white", history_file)
+    quotes_file.write_text(
+        json.dumps(
+            [
+                {"text": posted_q.text, "author": posted_q.author},
+                {"text": unseen_q.text, "author": unseen_q.author},
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    removed = prune_posted_quotes(quotes_file, history_file)
+    assert removed == 1
+    remaining = load_curated_quotes(quotes_file)
+    assert remaining == [unseen_q]

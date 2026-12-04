@@ -86,7 +86,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/posted_quotes.json
+          git add data/posted_quotes.json data/quotes.json
           git diff --staged --quiet || git commit -m "chore: record posted quote"
           git pull --rebase origin main
           git push

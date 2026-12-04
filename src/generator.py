@@ -92,7 +92,7 @@ def _fit_quote_layout(
     max_height: int,
 ) -> tuple[ImageFont.FreeTypeFont, list[str], int]:
     """Choose the largest font size that fits comfortably inside the target box."""
-    for size in range(56, 26, -2):
+    for size in range(56, 17, -2):
         font = ImageFont.truetype(str(font_path), size=size)
         lines = _wrap_text(draw, quote_text, font, max_width)
         line_height = int(size * 1.42)
@@ -100,9 +100,9 @@ def _fit_quote_layout(
         if total_height <= max_height:
             return font, lines, line_height
 
-    font = ImageFont.truetype(str(font_path), size=28)
+    font = ImageFont.truetype(str(font_path), size=18)
     lines = _wrap_text(draw, quote_text, font, max_width)
-    return font, lines, int(28 * 1.42)
+    return font, lines, int(18 * 1.42)
 
 
 def _blend_color(
@@ -133,12 +133,13 @@ def generate_quote_image(
         bg_rgb=palette.bg_rgb,
         grain_strength=palette.grain_strength,
     )
-    image = Image.fromarray(bg_array, mode="RGB")
+    image = Image.fromarray(bg_array)
     draw = ImageDraw.Draw(image)
 
+    is_tall_reel = (height / width) > 1.5
     margin_x = int(width * 0.105)
     max_text_width = width - (2 * margin_x)
-    max_text_height = int(height * 0.56)
+    max_text_height = int(height * (0.44 if is_tall_reel else 0.56))
 
     font, lines, line_height = _fit_quote_layout(
         draw=draw,
@@ -149,8 +150,9 @@ def generate_quote_image(
     )
 
     total_block_height = len(lines) * line_height
-    # Optical center: slightly above exact vertical midpoint.
-    start_y = int((height - total_block_height) * 0.46)
+    min_top_y = int(height * (0.18 if is_tall_reel else 0.08))
+    # Optical center: slightly above exact vertical midpoint, clamped to safe zone.
+    start_y = max(min_top_y, int((height - total_block_height) * 0.45))
 
     for idx, line in enumerate(lines):
         y = start_y + idx * line_height
@@ -163,7 +165,9 @@ def generate_quote_image(
         sig_w = sig_bbox[2] - sig_bbox[0]
         sig_h = sig_bbox[3] - sig_bbox[1]
         sig_x = width - int(width * 0.08) - sig_w
-        sig_y = height - int(height * 0.06) - sig_h
+        # On 9:16 Reels, keep signature above bottom Reel UI overlay and inside 4:5 grid crop.
+        bottom_margin = int(height * (0.21 if is_tall_reel else 0.06))
+        sig_y = height - bottom_margin - sig_h
         sig_color = _blend_color(palette.text_rgb, palette.bg_rgb, alpha=0.88)
         draw.text((sig_x, sig_y), signature, font=sig_font, fill=sig_color)
 
@@ -173,7 +177,7 @@ def generate_quote_image(
     ink_grain = rng.normal(0.0, palette.grain_strength * 0.25, size=(height, width, 1)).astype(
         np.float32
     )
-    image = Image.fromarray(np.clip(final_arr + ink_grain, 0, 255).astype(np.uint8), mode="RGB")
+    image = Image.fromarray(np.clip(final_arr + ink_grain, 0, 255).astype(np.uint8))
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if output_path.suffix.lower() in (".jpg", ".jpeg"):

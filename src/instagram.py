@@ -14,6 +14,25 @@ def _graph_base(access_token: str) -> str:
     return INSTAGRAM_GRAPH_BASE if access_token.startswith("IG") else FACEBOOK_GRAPH_BASE
 
 
+def _raise_for_meta_error(response: requests.Response, context: str) -> None:
+    """Raise a clear RuntimeError with Meta's JSON error message and token expiry hints."""
+    if response.ok:
+        return
+    hint = ""
+    try:
+        body = response.json()
+        err = body.get("error", {})
+        code = err.get("code")
+        msg = err.get("message") or str(body)
+        user_msg = err.get("error_user_msg")
+        detail = f"{msg} ({user_msg})" if user_msg else msg
+        if code == 190:
+            hint = " — IG_ACCESS_TOKEN may be expired or invalid; regenerate and update GitHub Secret."
+    except Exception:
+        detail = response.text[:500]
+    raise RuntimeError(f"{context} (HTTP {response.status_code}): {detail}{hint}")
+
+
 def _wait_for_container(
     container_id: str,
     access_token: str,
@@ -31,7 +50,7 @@ def _wait_for_container(
             params={"fields": "status_code,status", "access_token": access_token},
             timeout=15,
         )
-        response.raise_for_status()
+        _raise_for_meta_error(response, "Instagram container status check failed")
         data = response.json()
         status = data.get("status_code")
 
@@ -62,7 +81,7 @@ def _publish_container(
         data={**payload, "access_token": access_token},
         timeout=30,
     )
-    create_resp.raise_for_status()
+    _raise_for_meta_error(create_resp, "Instagram media container creation failed")
     creation_id = create_resp.json().get("id")
     if not creation_id:
         raise RuntimeError(f"Failed to create media container: {create_resp.text}")
@@ -77,7 +96,7 @@ def _publish_container(
         },
         timeout=30,
     )
-    publish_resp.raise_for_status()
+    _raise_for_meta_error(publish_resp, "Instagram media publish failed")
     media_id = publish_resp.json().get("id")
     if not media_id:
         raise RuntimeError(f"Failed to publish media container: {publish_resp.text}")

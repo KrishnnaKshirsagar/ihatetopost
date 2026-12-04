@@ -122,6 +122,34 @@ def save_history(
         fh.write("\n")
 
 
+def prune_posted_quotes(
+    quotes_path: Path = QUOTES_BANK_FILE,
+    history_path: Path = HISTORY_FILE,
+) -> int:
+    """Remove already-posted quotes from data/quotes.json; return number removed."""
+    if not quotes_path.exists():
+        return 0
+    raw_items = json.loads(quotes_path.read_text(encoding="utf-8"))
+    seen = set(load_history(history_path)["posted"])
+
+    remaining: list[dict[str, str]] = []
+    removed = 0
+    for item in raw_items:
+        text = str(item.get("text", "")).strip()
+        author = str(item.get("author", "")).strip()
+        if not text:
+            removed += 1
+            continue
+        if Quote(text=text, author=author).digest in seen:
+            removed += 1
+            continue
+        remaining.append({"text": text, "author": author})
+
+    if removed:
+        quotes_path.write_text(json.dumps(remaining, indent=2) + "\n", encoding="utf-8")
+    return removed
+
+
 def fetch_zenquotes(timeout: int = 15) -> list[Quote]:
     """Fetch a batch of quotes from ZenQuotes API."""
     response = requests.get(ZENQUOTES_BATCH_URL, timeout=timeout)

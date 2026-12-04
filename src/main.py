@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import sys
 
-from src.config import HISTORY_FILE, OUTPUT_DIR, Settings
+from src.config import HISTORY_FILE, OUTPUT_DIR, QUOTES_BANK_FILE, Settings
 from src.generator import generate_quote_image, pick_palette
 from src.instagram import publish_photo, publish_reel
 from src.quotes import (
@@ -18,10 +18,11 @@ from src.quotes import (
     pick_cta,
     pick_hashtags,
     pick_next_quote,
+    prune_posted_quotes,
     save_history,
 )
 from src.schedule_gate import compute_next_reel_at
-from src.uploader import upload_image, upload_video
+from src.uploader import delete_cloudinary_media, upload_image_media, upload_video_media
 from src.video import create_reel_video, pick_music_track
 
 
@@ -144,25 +145,31 @@ def main(argv: list[str] | None = None) -> int:
 
     if mode == "reel":
         assert video_path is not None
-        video_url = upload_video(video_path, settings)
-        print(f"Uploaded public video URL: {video_url}")
+        uploaded = upload_video_media(video_path, settings)
+        print(f"Uploaded public video URL: {uploaded.url}")
         media_id = publish_reel(
             ig_user_id=settings.ig_user_id,
             access_token=settings.ig_access_token,
-            video_url=video_url,
+            video_url=uploaded.url,
             caption=caption,
         )
     else:
-        image_url = upload_image(image_path, settings)
-        print(f"Uploaded public image URL: {image_url}")
+        uploaded = upload_image_media(image_path, settings)
+        print(f"Uploaded public image URL: {uploaded.url}")
         media_id = publish_photo(
             ig_user_id=settings.ig_user_id,
             access_token=settings.ig_access_token,
-            image_url=image_url,
+            image_url=uploaded.url,
             caption=caption,
         )
 
     print(f"Published to Instagram! Media ID: {media_id}")
+
+    try:
+        if delete_cloudinary_media(uploaded, settings):
+            print(f"Cleaned up temporary Cloudinary asset: {uploaded.cloudinary_public_id}")
+    except Exception as exc:
+        print(f"Warning: temporary Cloudinary cleanup failed: {exc}")
 
     next_reel_at = compute_next_reel_at() if mode == "reel" else None
     save_history(
@@ -174,8 +181,11 @@ def main(argv: list[str] | None = None) -> int:
         music_name=music_name,
         next_reel_at=next_reel_at,
     )
+    removed_from_bank = prune_posted_quotes(QUOTES_BANK_FILE, HISTORY_FILE)
     if next_reel_at:
         print(f"Next scheduled Reel eligible after: {next_reel_at}")
+    if removed_from_bank:
+        print(f"Pruned {removed_from_bank} posted quote(s) from {QUOTES_BANK_FILE}")
     print(f"Updated history: {HISTORY_FILE}")
     return 0
 
