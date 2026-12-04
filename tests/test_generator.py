@@ -52,9 +52,10 @@ def test_generate_reel_card_long_quote_and_safe_zone(tmp_path: Path) -> None:
     assert result == out_file
     with Image.open(out_file) as img:
         assert img.size == (1080, 1920)
-        # Signature at 21% from bottom sits inside the center 4:5 safe zone;
-        # bottom 10% strip should contain only background texture, no ink pixels.
-        bottom_strip = img.crop((0, 1730, 1080, 1920))
-        pixels = list(bottom_strip.getdata())
-        min_luma = min(0.299 * r + 0.587 * g + 0.114 * b for r, g, b in pixels)
-        assert min_luma > 100
+        # Bottom 15% and rightmost 18% below mid-height should stay clear of ink.
+        bottom_strip = img.crop((0, 1650, 1080, 1920))
+        right_rail = img.crop((890, 960, 1080, 1920))
+        for region in (bottom_strip, right_rail):
+            pixels = list(region.getdata())
+            min_luma = min(0.299 * r + 0.587 * g + 0.114 * b for r, g, b in pixels)
+            assert min_luma > 100

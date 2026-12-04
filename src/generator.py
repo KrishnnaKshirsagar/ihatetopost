@@ -138,7 +138,8 @@ def generate_quote_image(
 
     is_tall_reel = (height / width) > 1.5
     margin_x = int(width * 0.105)
-    max_text_width = width - (2 * margin_x)
+    right_margin_x = int(width * (0.185 if is_tall_reel else 0.105))
+    max_text_width = width - margin_x - right_margin_x
     max_text_height = int(height * (0.44 if is_tall_reel else 0.56))
 
     font, lines, line_height = _fit_quote_layout(
@@ -164,9 +165,10 @@ def generate_quote_image(
         sig_bbox = draw.textbbox((0, 0), signature, font=sig_font)
         sig_w = sig_bbox[2] - sig_bbox[0]
         sig_h = sig_bbox[3] - sig_bbox[1]
-        sig_x = width - int(width * 0.08) - sig_w
-        # On 9:16 Reels, keep signature above bottom Reel UI overlay and inside 4:5 grid crop.
-        bottom_margin = int(height * (0.21 if is_tall_reel else 0.06))
+        sig_x = width - int(width * (0.22 if is_tall_reel else 0.08)) - sig_w
+        # On 9:16 Reels, keep signature left of the right-side action buttons,
+        # above the bottom caption UI, and inside the 4:5 profile grid crop.
+        bottom_margin = int(height * (0.22 if is_tall_reel else 0.06))
         sig_y = height - bottom_margin - sig_h
         sig_color = _blend_color(palette.text_rgb, palette.bg_rgb, alpha=0.88)
         draw.text((sig_x, sig_y), signature, font=sig_font, fill=sig_color)
