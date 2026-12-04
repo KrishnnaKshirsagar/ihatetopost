@@ -33,7 +33,6 @@ on:
           - blush_espresso
           - lavender_plum
           - sky_navy
-          - butter_ink
           - peach_cocoa
       dry_run:
         description: "Generate Reel video only without posting to Instagram"

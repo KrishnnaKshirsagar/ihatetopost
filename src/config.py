@@ -91,12 +91,6 @@ PALETTES: tuple[Palette, ...] = (
         grain_strength=5.5,
     ),
     Palette(
-        name="butter_ink",
-        bg_rgb=(246, 232, 184),     # Soft pastel buttercream
-        text_rgb=(36, 32, 24),      # Warm ink
-        grain_strength=5.5,
-    ),
-    Palette(
         name="peach_cocoa",
         bg_rgb=(243, 213, 192),     # Soft pastel peach
         text_rgb=(45, 30, 22),      # Rich cocoa
