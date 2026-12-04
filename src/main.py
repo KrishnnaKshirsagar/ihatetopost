@@ -71,6 +71,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Post format: photo (default) or reel.",
     )
+    parser.add_argument(
+        "--scheduled",
+        action="store_true",
+        help="Mark this run as triggered by the automatic schedule (updates next_reel_at).",
+    )
     return parser.parse_args(argv)
 
 
@@ -79,6 +84,11 @@ def main(argv: list[str] | None = None) -> int:
     settings = Settings.from_env()
     dry_run = args.dry_run or settings.dry_run
     mode = (args.mode or os.getenv("POST_MODE", "photo")).lower()
+    is_scheduled = args.scheduled or os.getenv("SCHEDULED_RUN", "false").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
     signature = args.signature if args.signature is not None else settings.signature
     custom_quote = (args.quote if args.quote is not None else os.getenv("CUSTOM_QUOTE", "")).strip()
     custom_author = (
@@ -171,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         print(f"Warning: temporary Cloudinary cleanup failed: {exc}")
 
-    next_reel_at = compute_next_reel_at() if mode == "reel" else None
+    next_reel_at = compute_next_reel_at() if (mode == "reel" and is_scheduled) else None
     save_history(
         quote=quote,
         palette_name=palette.name,

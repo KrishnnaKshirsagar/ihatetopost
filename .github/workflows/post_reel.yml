@@ -97,6 +97,7 @@ jobs:
           IMAGE_WIDTH: "1080"
           IMAGE_HEIGHT: "1920"
           POST_MODE: "reel"
+          SCHEDULED_RUN: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: python -m src.main
 
