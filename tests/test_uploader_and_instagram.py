@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from src.config import Settings
-from src.instagram import _raise_for_meta_error
+from src.instagram import _post_with_retries, _raise_for_meta_error
 from src.uploader import UploadedMedia, delete_cloudinary_media
 
 
@@ -56,3 +56,44 @@ def test_raise_for_meta_error_includes_token_hint() -> None:
 
     with pytest.raises(RuntimeError, match="IG_ACCESS_TOKEN may be expired"):
         _raise_for_meta_error(resp, "Instagram media container creation failed")
+
+
+def test_post_with_retries_recovers_from_transient_500() -> None:
+    err_resp = MagicMock(ok=False, status_code=500)
+    err_resp.json.return_value = {"error": {"message": "An unexpected error has occurred."}}
+    ok_resp = MagicMock(ok=True, status_code=200)
+    ok_resp.json.return_value = {"id": "12345"}
+
+    with (
+        patch("src.instagram.requests.post", side_effect=[err_resp, ok_resp]) as mock_post,
+        patch("src.instagram.time.sleep") as mock_sleep,
+    ):
+        resp = _post_with_retries(
+            "https://graph.facebook.com/v21.0/1/media",
+            data={"caption": "hi"},
+            context="Instagram media container creation failed",
+            backoff_seconds=(0.0, 0.0),
+        )
+
+    assert resp is ok_resp
+    assert mock_post.call_count == 2
+    mock_sleep.assert_called_once()
+
+
+def test_post_with_retries_does_not_retry_400() -> None:
+    bad_resp = MagicMock(ok=False, status_code=400)
+    bad_resp.json.return_value = {"error": {"message": "Invalid parameter"}}
+
+    with (
+        patch("src.instagram.requests.post", return_value=bad_resp) as mock_post,
+        patch("src.instagram.time.sleep") as mock_sleep,
+        pytest.raises(RuntimeError, match="Invalid parameter"),
+    ):
+        _post_with_retries(
+            "https://graph.facebook.com/v21.0/1/media",
+            data={"caption": "hi"},
+            context="Instagram media container creation failed",
+        )
+
+    assert mock_post.call_count == 1
+    mock_sleep.assert_not_called()

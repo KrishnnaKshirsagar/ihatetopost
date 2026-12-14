@@ -157,29 +157,32 @@ def main(argv: list[str] | None = None) -> int:
         assert video_path is not None
         uploaded = upload_video_media(video_path, settings)
         print(f"Uploaded public video URL: {uploaded.url}")
-        media_id = publish_reel(
-            ig_user_id=settings.ig_user_id,
-            access_token=settings.ig_access_token,
-            video_url=uploaded.url,
-            caption=caption,
-        )
     else:
         uploaded = upload_image_media(image_path, settings)
         print(f"Uploaded public image URL: {uploaded.url}")
-        media_id = publish_photo(
-            ig_user_id=settings.ig_user_id,
-            access_token=settings.ig_access_token,
-            image_url=uploaded.url,
-            caption=caption,
-        )
-
-    print(f"Published to Instagram! Media ID: {media_id}")
 
     try:
-        if delete_cloudinary_media(uploaded, settings):
-            print(f"Cleaned up temporary Cloudinary asset: {uploaded.cloudinary_public_id}")
-    except Exception as exc:
-        print(f"Warning: temporary Cloudinary cleanup failed: {exc}")
+        if mode == "reel":
+            media_id = publish_reel(
+                ig_user_id=settings.ig_user_id,
+                access_token=settings.ig_access_token,
+                video_url=uploaded.url,
+                caption=caption,
+            )
+        else:
+            media_id = publish_photo(
+                ig_user_id=settings.ig_user_id,
+                access_token=settings.ig_access_token,
+                image_url=uploaded.url,
+                caption=caption,
+            )
+        print(f"Published to Instagram! Media ID: {media_id}")
+    finally:
+        try:
+            if delete_cloudinary_media(uploaded, settings):
+                print(f"Cleaned up temporary Cloudinary asset: {uploaded.cloudinary_public_id}")
+        except Exception as exc:
+            print(f"Warning: temporary Cloudinary cleanup failed: {exc}")
 
     next_reel_at = compute_next_reel_at() if (mode == "reel" and is_scheduled) else None
     save_history(

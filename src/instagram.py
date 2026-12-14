@@ -14,6 +14,9 @@ def _graph_base(access_token: str) -> str:
     return INSTAGRAM_GRAPH_BASE if access_token.startswith("IG") else FACEBOOK_GRAPH_BASE
 
 
+TRANSIENT_HTTP_STATUSES = {500, 502, 503, 504}
+
+
 def _raise_for_meta_error(response: requests.Response, context: str) -> None:
     """Raise a clear RuntimeError with Meta's JSON error message and token expiry hints."""
     if response.ok:
@@ -33,6 +36,40 @@ def _raise_for_meta_error(response: requests.Response, context: str) -> None:
     raise RuntimeError(f"{context} (HTTP {response.status_code}): {detail}{hint}")
 
 
+def _post_with_retries(
+    url: str,
+    data: dict[str, str],
+    context: str,
+    max_attempts: int = 3,
+    backoff_seconds: tuple[float, ...] = (5.0, 15.0),
+) -> requests.Response:
+    """POST to Meta Graph API, retrying transient 5xx/network errors."""
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = requests.post(url, data=data, timeout=30)
+        except requests.RequestException as exc:
+            if attempt == max_attempts:
+                raise RuntimeError(f"{context} (network error): {exc}") from exc
+            delay = backoff_seconds[min(attempt - 1, len(backoff_seconds) - 1)]
+            print(f"{context}: network error ({exc}); retrying in {delay:.0f}s...")
+            time.sleep(delay)
+            continue
+
+        if response.status_code in TRANSIENT_HTTP_STATUSES and attempt < max_attempts:
+            delay = backoff_seconds[min(attempt - 1, len(backoff_seconds) - 1)]
+            print(
+                f"{context}: Meta returned HTTP {response.status_code}; "
+                f"retrying in {delay:.0f}s (attempt {attempt}/{max_attempts})..."
+            )
+            time.sleep(delay)
+            continue
+
+        _raise_for_meta_error(response, context)
+        return response
+
+    raise RuntimeError(f"{context}: exhausted {max_attempts} attempts")
+
+
 def _wait_for_container(
     container_id: str,
     access_token: str,
@@ -45,11 +82,20 @@ def _wait_for_container(
     url = f"{graph_base}/{container_id}"
 
     while time.monotonic() < deadline:
-        response = requests.get(
-            url,
-            params={"fields": "status_code,status", "access_token": access_token},
-            timeout=15,
-        )
+        try:
+            response = requests.get(
+                url,
+                params={"fields": "status_code,status", "access_token": access_token},
+                timeout=15,
+            )
+        except requests.RequestException:
+            time.sleep(poll_interval)
+            continue
+
+        if response.status_code in TRANSIENT_HTTP_STATUSES:
+            time.sleep(poll_interval)
+            continue
+
         _raise_for_meta_error(response, "Instagram container status check failed")
         data = response.json()
         status = data.get("status_code")
@@ -76,27 +122,25 @@ def _publish_container(
 
     graph_base = _graph_base(access_token)
 
-    create_resp = requests.post(
+    create_resp = _post_with_retries(
         f"{graph_base}/{ig_user_id}/media",
         data={**payload, "access_token": access_token},
-        timeout=30,
+        context="Instagram media container creation failed",
     )
-    _raise_for_meta_error(create_resp, "Instagram media container creation failed")
     creation_id = create_resp.json().get("id")
     if not creation_id:
         raise RuntimeError(f"Failed to create media container: {create_resp.text}")
 
     _wait_for_container(creation_id, access_token, graph_base, timeout_seconds=wait_timeout)
 
-    publish_resp = requests.post(
+    publish_resp = _post_with_retries(
         f"{graph_base}/{ig_user_id}/media_publish",
         data={
             "creation_id": creation_id,
             "access_token": access_token,
         },
-        timeout=30,
+        context="Instagram media publish failed",
     )
-    _raise_for_meta_error(publish_resp, "Instagram media publish failed")
     media_id = publish_resp.json().get("id")
     if not media_id:
         raise RuntimeError(f"Failed to publish media container: {publish_resp.text}")
