@@ -34,6 +34,19 @@ on:
           - lavender_plum
           - sky_navy
           - peach_cocoa
+      music:
+        description: "Background music track (leave blank for auto)"
+        required: false
+        default: ""
+        type: choice
+        options:
+          - ""
+          - none
+          - golden_hour.mp3
+          - midnight_keys.mp3
+          - morning_mist.mp3
+          - soft_chords.mp3
+          - warm_pad.mp3
       dry_run:
         description: "Generate Reel video only without posting to Instagram"
         required: false
@@ -94,6 +107,7 @@ jobs:
           CUSTOM_QUOTE: ${{ github.event.inputs.quote || '' }}
           CUSTOM_AUTHOR: ${{ github.event.inputs.author || '' }}
           CUSTOM_PALETTE: ${{ github.event.inputs.palette || '' }}
+          CUSTOM_MUSIC: ${{ github.event.inputs.music || '' }}
           IMAGE_WIDTH: "1080"
           IMAGE_HEIGHT: "1920"
           POST_MODE: "reel"

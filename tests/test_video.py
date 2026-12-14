@@ -33,6 +33,20 @@ def test_pick_music_track_avoids_recent_repeats(tmp_path: Path) -> None:
         assert chosen == t3
 
 
+def test_pick_music_track_explicit_and_none(tmp_path: Path) -> None:
+    t1 = tmp_path / "a.mp3"
+    t2 = tmp_path / "b.mp3"
+    for t in (t1, t2):
+        t.write_bytes(b"fake")
+
+    assert pick_music_track(tmp_path, music_name="b.mp3") == t2
+    assert pick_music_track(tmp_path, music_name="a") == t1
+    assert pick_music_track(tmp_path, music_name="none") is None
+
+    with pytest.raises(ValueError, match="Unknown music track"):
+        pick_music_track(tmp_path, music_name="missing.mp3")
+
+
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 def test_create_reel_video_silent(tmp_path: Path) -> None:
     img_path = tmp_path / "card.jpg"

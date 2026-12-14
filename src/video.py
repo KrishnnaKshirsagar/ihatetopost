@@ -17,15 +17,31 @@ def pick_music_track(
     music_dir: Path = MUSIC_DIR,
     last_music: str | None = None,
     recent_music: list[str] | None = None,
+    music_name: str | None = None,
 ) -> Path | None:
-    """Return a random audio track from music_dir, avoiding recent repeats."""
-    if not music_dir.exists():
+    """Return a specific or random audio track from music_dir, avoiding recent repeats."""
+    if music_name and music_name.strip().lower() == "none":
         return None
+
+    if not music_dir.exists():
+        if music_name and music_name.strip().lower() not in ("", "auto"):
+            raise ValueError(f"Music directory not found: {music_dir}")
+        return None
+
     tracks = [
         p
         for p in sorted(music_dir.iterdir())
         if p.is_file() and p.suffix.lower() in AUDIO_EXTENSIONS
     ]
+
+    if music_name and music_name.strip().lower() not in ("", "auto"):
+        target = music_name.strip()
+        for track in tracks:
+            if track.name == target or track.stem == target:
+                return track
+        available = ", ".join(p.name for p in tracks) or "none"
+        raise ValueError(f"Unknown music track '{target}'. Available: {available}")
+
     if not tracks:
         return None
 

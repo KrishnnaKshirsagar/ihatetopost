@@ -72,6 +72,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Post format: photo (default) or reel.",
     )
     parser.add_argument(
+        "--music",
+        type=str,
+        default=None,
+        help="Specific track filename from assets/music/ (or 'none' for silent).",
+    )
+    parser.add_argument(
         "--scheduled",
         action="store_true",
         help="Mark this run as triggered by the automatic schedule (updates next_reel_at).",
@@ -98,6 +104,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     custom_palette = (
         args.palette if args.palette is not None else os.getenv("CUSTOM_PALETTE", "").strip()
+    ) or None
+    custom_music = (
+        args.music if args.music is not None else os.getenv("CUSTOM_MUSIC", "").strip()
     ) or None
 
     history = load_history(HISTORY_FILE)
@@ -135,7 +144,10 @@ def main(argv: list[str] | None = None) -> int:
     video_path: Path | None = None
     music_name: str | None = None
     if mode == "reel":
-        music_path = pick_music_track(recent_music=history.get("recent_music"))
+        music_path = pick_music_track(
+            recent_music=history.get("recent_music"),
+            music_name=custom_music,
+        )
         music_name = music_path.name if music_path else None
         video_path = image_path.with_suffix(".mp4")
         create_reel_video(
