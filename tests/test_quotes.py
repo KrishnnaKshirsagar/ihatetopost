@@ -48,7 +48,7 @@ def test_pick_next_quote_skips_seen(tmp_path: Path) -> None:
     history_file = tmp_path / "posted_quotes.json"
     seen_quote = Quote(text="Already posted quote.", author="Author A")
     fresh_quote = Quote(text="Fresh unseen quote for today.", author="Author B")
-    save_history(seen_quote, "mustard_ink", history_file)
+    save_history(seen_quote, "cobalt_white", history_file)
 
     with patch("src.quotes.fetch_online_quotes", return_value=[seen_quote, fresh_quote]):
         picked = pick_next_quote(history_file, quotes_path=tmp_path / "missing_quotes.json")

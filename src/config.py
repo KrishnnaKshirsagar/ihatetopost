@@ -27,7 +27,7 @@ class Palette:
     grain_strength: float = 10.0
 
 
-# Curated palettes inspired directly by the reference images + cohesive extras.
+# Rich, bold textured cardstock palettes matching the reference blue & black samples.
 PALETTES: tuple[Palette, ...] = (
     Palette(
         name="cobalt_white",
@@ -36,14 +36,8 @@ PALETTES: tuple[Palette, ...] = (
         grain_strength=9.0,
     ),
     Palette(
-        name="mustard_ink",
-        bg_rgb=(229, 172, 56),      # Warm mustard yellow
-        text_rgb=(26, 24, 20),      # Deep ink black
-        grain_strength=5.5,
-    ),
-    Palette(
         name="charcoal_red",
-        bg_rgb=(30, 30, 30),        # Matte charcoal
+        bg_rgb=(30, 30, 30),        # Matte charcoal/black
         text_rgb=(232, 24, 24),     # Vibrant red
         grain_strength=9.0,
     ),
@@ -51,50 +45,49 @@ PALETTES: tuple[Palette, ...] = (
         name="forest_cream",
         bg_rgb=(39, 64, 48),        # Deep forest green
         text_rgb=(245, 239, 228),   # Warm cream
-        grain_strength=8.0,
+        grain_strength=8.5,
     ),
     Palette(
         name="terracotta_cream",
         bg_rgb=(184, 74, 50),       # Warm terracotta
         text_rgb=(250, 244, 235),   # Soft cream
-        grain_strength=7.0,
+        grain_strength=7.5,
     ),
     Palette(
-        name="paper_ink",
-        bg_rgb=(239, 233, 221),     # Textured warm paper
-        text_rgb=(28, 28, 28),      # Ink black
-        grain_strength=5.5,
-    ),
-    # Pastel palettes
-    Palette(
-        name="sage_ink",
-        bg_rgb=(201, 214, 196),     # Soft pastel sage
-        text_rgb=(30, 43, 34),      # Deep forest ink
-        grain_strength=5.5,
+        name="midnight_white",
+        bg_rgb=(18, 20, 24),        # Matte obsidian black
+        text_rgb=(244, 244, 240),   # Crisp off-white
+        grain_strength=9.0,
     ),
     Palette(
-        name="blush_espresso",
-        bg_rgb=(242, 215, 213),     # Soft pastel blush
-        text_rgb=(46, 28, 26),      # Deep espresso
-        grain_strength=5.5,
+        name="oxblood_cream",
+        bg_rgb=(98, 22, 34),        # Deep burgundy/wine
+        text_rgb=(246, 240, 232),   # Warm off-white
+        grain_strength=9.0,
     ),
     Palette(
-        name="lavender_plum",
-        bg_rgb=(220, 212, 232),     # Soft pastel lavender
-        text_rgb=(37, 30, 48),      # Deep plum ink
-        grain_strength=5.5,
+        name="teal_white",
+        bg_rgb=(16, 74, 86),        # Deep petrol teal
+        text_rgb=(242, 246, 248),   # Crisp off-white
+        grain_strength=9.0,
     ),
     Palette(
-        name="sky_navy",
-        bg_rgb=(207, 224, 235),     # Soft pastel powder blue
-        text_rgb=(20, 40, 64),      # Deep navy
-        grain_strength=5.5,
+        name="plum_white",
+        bg_rgb=(58, 30, 74),        # Deep eggplant plum
+        text_rgb=(245, 242, 248),   # Crisp off-white
+        grain_strength=9.0,
     ),
     Palette(
-        name="peach_cocoa",
-        bg_rgb=(243, 213, 192),     # Soft pastel peach
-        text_rgb=(45, 30, 22),      # Rich cocoa
-        grain_strength=5.5,
+        name="espresso_cream",
+        bg_rgb=(46, 32, 24),        # Deep espresso brown
+        text_rgb=(246, 239, 228),   # Warm cream
+        grain_strength=9.0,
+    ),
+    Palette(
+        name="charcoal_orange",
+        bg_rgb=(28, 28, 28),        # Matte charcoal/black
+        text_rgb=(240, 108, 46),    # Vibrant burnt orange
+        grain_strength=9.0,
     ),
 )
 

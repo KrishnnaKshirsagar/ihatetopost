@@ -21,16 +21,15 @@ on:
         options:
           - ""
           - cobalt_white
-          - mustard_ink
           - charcoal_red
           - forest_cream
           - terracotta_cream
-          - paper_ink
-          - sage_ink
-          - blush_espresso
-          - lavender_plum
-          - sky_navy
-          - peach_cocoa
+          - midnight_white
+          - oxblood_cream
+          - teal_white
+          - plum_white
+          - espresso_cream
+          - charcoal_orange
       dry_run:
         description: "Generate image only without posting to Instagram"
         required: false

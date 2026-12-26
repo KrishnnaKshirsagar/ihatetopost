@@ -11,8 +11,8 @@ from src.generator import generate_quote_image, pick_palette
 
 def test_pick_palette_avoids_repeat() -> None:
     for _ in range(20):
-        chosen = pick_palette(last_palette="blush_espresso")
-        assert chosen.name != "blush_espresso"
+        chosen = pick_palette(last_palette="cobalt_white")
+        assert chosen.name != "cobalt_white"
 
 
 def test_generate_quote_image_dimensions_and_file(tmp_path: Path) -> None:
@@ -52,10 +52,13 @@ def test_generate_reel_card_long_quote_and_safe_zone(tmp_path: Path) -> None:
     assert result == out_file
     with Image.open(out_file) as img:
         assert img.size == (1080, 1920)
-        # Bottom 15% and lower-right Share button area should stay clear of -ff ink.
+        # Bottom 15% and lower-right Share button area should stay clear of ink.
         bottom_strip = img.crop((0, 1650, 1080, 1920))
         right_rail = img.crop((890, 1400, 1080, 1920))
+        tr, tg, tb = palette.text_rgb
         for region in (bottom_strip, right_rail):
             pixels = list(region.getdata())
-            min_luma = min(0.299 * r + 0.587 * g + 0.114 * b for r, g, b in pixels)
-            assert min_luma > 100
+            ink_pixels = sum(
+                1 for r, g, b in pixels if abs(r - tr) + abs(g - tg) + abs(b - tb) < 120
+            )
+            assert ink_pixels == 0

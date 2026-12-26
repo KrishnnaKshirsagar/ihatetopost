@@ -4,7 +4,7 @@ Generates textured, handwritten-style quote cards (1080×1350) with `-ff` in the
 
 ## Project Structure
 
-- `src/config.py` — Palettes (`cobalt_white`, `mustard_ink`, `charcoal_red`, `forest_cream`, `terracotta_cream`, `paper_ink`) and environment configuration
+- `src/config.py` — Palettes (`cobalt_white`, `charcoal_red`, `forest_cream`, `terracotta_cream`, `midnight_white`, `oxblood_cream`, `teal_white`, `plum_white`, `espresso_cream`, `charcoal_orange`) and environment configuration
 - `src/quotes.py` — Fetches quotes from ZenQuotes and deduplicates via `data/posted_quotes.json`
 - `src/generator.py` — Renders textured cardstock backgrounds, wrapped handwritten typography (`assets/fonts/ShortStack-Regular.ttf`), and `-ff` signature
 - `src/uploader.py` — Uploads the generated image to ImgBB or Cloudinary for a public HTTPS URL (required by Instagram Graph API)
@@ -23,7 +23,7 @@ python -m src.main --dry-run
 ```
 
 Optional flags:
-- `--palette cobalt_white` (or `mustard_ink`, `charcoal_red`, `forest_cream`, `terracotta_cream`, `paper_ink`)
+- `--palette cobalt_white` (or `charcoal_red`, `forest_cream`, `terracotta_cream`, `midnight_white`, `oxblood_cream`, `teal_white`, `plum_white`, `espresso_cream`, `charcoal_orange`)
 - `--quote "Your custom quote" --author "Author Name"`
 - `--signature "-ff"`
 
