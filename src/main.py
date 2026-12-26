@@ -39,7 +39,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--palette",
         type=str,
         default=None,
-        help="Force a specific palette name (e.g., cobalt_white, charcoal_red, oxblood_cream).",
+        help='Force a specific palette name (e.g., "Blue bg - White text", "Black bg - Red text").',
     )
     parser.add_argument(
         "--quote",

@@ -30,63 +30,63 @@ class Palette:
 # Rich, bold textured cardstock palettes matching the reference blue & black samples.
 PALETTES: tuple[Palette, ...] = (
     Palette(
-        name="cobalt_white",
-        bg_rgb=(17, 65, 142),       # Deep royal/cobalt blue
+        name="Blue bg - White text",
+        bg_rgb=(17, 65, 142),       # Deep royal blue
         text_rgb=(244, 246, 250),   # Crisp off-white
         grain_strength=9.0,
     ),
     Palette(
-        name="charcoal_red",
-        bg_rgb=(30, 30, 30),        # Matte charcoal/black
+        name="Black bg - Red text",
+        bg_rgb=(30, 30, 30),        # Matte black
         text_rgb=(232, 24, 24),     # Vibrant red
         grain_strength=9.0,
     ),
     Palette(
-        name="forest_cream",
+        name="Dark Green bg - White text",
         bg_rgb=(39, 64, 48),        # Deep forest green
-        text_rgb=(245, 239, 228),   # Warm cream
+        text_rgb=(245, 239, 228),   # Soft off-white
         grain_strength=8.5,
     ),
     Palette(
-        name="terracotta_cream",
-        bg_rgb=(184, 74, 50),       # Warm terracotta
-        text_rgb=(250, 244, 235),   # Soft cream
+        name="Brick Red bg - White text",
+        bg_rgb=(184, 74, 50),       # Warm brick red / terracotta
+        text_rgb=(250, 244, 235),   # Soft off-white
         grain_strength=7.5,
     ),
     Palette(
-        name="midnight_white",
+        name="Black bg - White text",
         bg_rgb=(18, 20, 24),        # Matte obsidian black
         text_rgb=(244, 244, 240),   # Crisp off-white
         grain_strength=9.0,
     ),
     Palette(
-        name="oxblood_cream",
-        bg_rgb=(98, 22, 34),        # Deep burgundy/wine
-        text_rgb=(246, 240, 232),   # Warm off-white
+        name="Maroon bg - White text",
+        bg_rgb=(98, 22, 34),        # Deep maroon / burgundy
+        text_rgb=(246, 240, 232),   # Soft off-white
         grain_strength=9.0,
     ),
     Palette(
-        name="teal_white",
-        bg_rgb=(16, 74, 86),        # Deep petrol teal
+        name="Dark Teal bg - White text",
+        bg_rgb=(16, 74, 86),        # Deep teal
         text_rgb=(242, 246, 248),   # Crisp off-white
         grain_strength=9.0,
     ),
     Palette(
-        name="plum_white",
-        bg_rgb=(58, 30, 74),        # Deep eggplant plum
+        name="Dark Purple bg - White text",
+        bg_rgb=(58, 30, 74),        # Deep purple
         text_rgb=(245, 242, 248),   # Crisp off-white
         grain_strength=9.0,
     ),
     Palette(
-        name="espresso_cream",
-        bg_rgb=(46, 32, 24),        # Deep espresso brown
-        text_rgb=(246, 239, 228),   # Warm cream
+        name="Dark Brown bg - White text",
+        bg_rgb=(46, 32, 24),        # Deep dark brown
+        text_rgb=(246, 239, 228),   # Soft off-white
         grain_strength=9.0,
     ),
     Palette(
-        name="charcoal_orange",
-        bg_rgb=(28, 28, 28),        # Matte charcoal/black
-        text_rgb=(240, 108, 46),    # Vibrant burnt orange
+        name="Black bg - Orange text",
+        bg_rgb=(28, 28, 28),        # Matte black
+        text_rgb=(240, 108, 46),    # Vibrant orange
         grain_strength=9.0,
     ),
 )
