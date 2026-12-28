@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from PIL import Image
+import pytest
 
 from src.config import PALETTES
 from src.generator import generate_quote_image, pick_palette
@@ -13,6 +14,12 @@ def test_pick_palette_avoids_repeat() -> None:
     for _ in range(20):
         chosen = pick_palette(last_palette="Blue bg - White text")
         assert chosen.name != "Blue bg - White text"
+
+
+def test_brick_red_palette_removed() -> None:
+    assert all(p.name != "Brick Red bg - White text" for p in PALETTES)
+    with pytest.raises(ValueError, match="Unknown palette"):
+        pick_palette(palette_name="Brick Red bg - White text")
 
 
 def test_generate_quote_image_dimensions_and_file(tmp_path: Path) -> None:
