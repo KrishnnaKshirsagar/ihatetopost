@@ -48,12 +48,6 @@ PALETTES: tuple[Palette, ...] = (
         grain_strength=8.5,
     ),
     Palette(
-        name="Brick Red bg - White text",
-        bg_rgb=(184, 74, 50),       # Warm brick red / terracotta
-        text_rgb=(250, 244, 235),   # Soft off-white
-        grain_strength=7.5,
-    ),
-    Palette(
         name="Black bg - White text",
         bg_rgb=(18, 20, 24),        # Matte obsidian black
         text_rgb=(244, 244, 240),   # Crisp off-white

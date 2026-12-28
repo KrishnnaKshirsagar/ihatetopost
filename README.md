@@ -4,7 +4,7 @@ Generates textured, handwritten-style quote cards (1080×1350) with `-ff` in the
 
 ## Project Structure
 
-- `src/config.py` — Palettes (`Blue bg - White text`, `Black bg - Red text`, `Dark Green bg - White text`, `Brick Red bg - White text`, `Black bg - White text`, `Maroon bg - White text`, `Dark Teal bg - White text`, `Dark Purple bg - White text`, `Dark Brown bg - White text`, `Black bg - Orange text`) and environment configuration
+- `src/config.py` — Palettes (`Blue bg - White text`, `Black bg - Red text`, `Dark Green bg - White text`, `Black bg - White text`, `Maroon bg - White text`, `Dark Teal bg - White text`, `Dark Purple bg - White text`, `Dark Brown bg - White text`, `Black bg - Orange text`) and environment configuration
 - `src/quotes.py` — Fetches quotes from ZenQuotes and deduplicates via `data/posted_quotes.json`
 - `src/generator.py` — Renders textured cardstock backgrounds, wrapped handwritten typography (`assets/fonts/ShortStack-Regular.ttf`), and `-ff` signature
 - `src/uploader.py` — Uploads the generated image to ImgBB or Cloudinary for a public HTTPS URL (required by Instagram Graph API)
