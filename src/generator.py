@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -15,7 +14,7 @@ def pick_palette(
     last_palette: str | None = None,
     recent_palettes: list[str] | None = None,
 ) -> Palette:
-    """Select a palette by name or pick one not used in recent_palettes (or last_palette)."""
+    """Select a palette by name or cycle through PALETTES in order."""
     if palette_name:
         for palette in PALETTES:
             if palette.name == palette_name:
@@ -23,14 +22,12 @@ def pick_palette(
         available = ", ".join(p.name for p in PALETTES)
         raise ValueError(f"Unknown palette '{palette_name}'. Available: {available}")
 
-    excluded = set(recent_palettes or [])
     if last_palette:
-        excluded.add(last_palette)
+        for idx, palette in enumerate(PALETTES):
+            if palette.name == last_palette:
+                return PALETTES[(idx + 1) % len(PALETTES)]
 
-    choices = [p for p in PALETTES if p.name not in excluded]
-    if not choices and last_palette:
-        choices = [p for p in PALETTES if p.name != last_palette]
-    return random.choice(choices or list(PALETTES))
+    return PALETTES[0]
 
 
 def _create_textured_background(

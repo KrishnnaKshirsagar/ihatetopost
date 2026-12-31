@@ -10,10 +10,13 @@ from src.config import PALETTES
 from src.generator import generate_quote_image, pick_palette
 
 
-def test_pick_palette_avoids_repeat() -> None:
-    for _ in range(20):
-        chosen = pick_palette(last_palette="Blue bg - White text")
-        assert chosen.name != "Blue bg - White text"
+def test_pick_palette_cycles_in_order_and_wraps() -> None:
+    assert pick_palette(last_palette=None) == PALETTES[0]
+    assert pick_palette(last_palette="Removed palette name") == PALETTES[0]
+
+    for idx, palette in enumerate(PALETTES):
+        expected = PALETTES[(idx + 1) % len(PALETTES)]
+        assert pick_palette(last_palette=palette.name) == expected
 
 
 def test_brick_red_palette_removed() -> None:
